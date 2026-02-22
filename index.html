@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MenuPro · Cafe Command Center</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --bg-body: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #8b5cf6;
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg-body);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+        .main-wrapper { overflow-y: auto; height: 100vh; flex: 1; min-width: 0; }
+        /* Sidebar */
+        .sidebar-custom { width: 260px; flex-shrink: 0; background-color: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; }
+        .sidebar-custom .logo-area { padding: 1.5rem 1.2rem; font-weight: 700; font-size: 1.2rem; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .nav-menu-custom { list-style: none; padding: 1.5rem 0.75rem; margin: 0; }
+        .nav-item-custom { padding: 0.6rem 1rem; margin-bottom: 4px; border-radius: 8px; color: #94a3b8; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 12px; transition: 0.2s; font-size: 0.9rem; }
+        .nav-item-custom:hover, .nav-item-custom.active { background-color: var(--sidebar-hover); color: #fff; }
+        .nav-item-custom.active { box-shadow: inset 3px 0 0 var(--primary); }
+        /* Topbar */
+        .topbar-custom { background: var(--surface); padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .search-wrapper { display: flex; align-items: center; background: var(--bg-body); border: 1px solid var(--border); border-radius: 40px; padding: 0.4rem 1rem; width: min(300px, 100%); }
+        .search-wrapper i { color: var(--text-muted); margin-right: 8px; }
+        .search-wrapper input { border: none; background: transparent; outline: none; width: 100%; font-size: 0.9rem; }
+        .avatar { width: 38px; height: 38px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; }
+        /* Cards & shared */
+        .card-custom { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; box-shadow: 0 4px 10px rgba(0,0,0,0.02); height: 100%; }
+        .kpi-title { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .badge-category { background: #f1f5f9; color: #475569; font-weight: 500; font-size: 0.7rem; padding: 0.3rem 0.8rem; border-radius: 30px; white-space: nowrap; }
+        .item-img { width: 44px; height: 44px; min-width: 44px; border-radius: 12px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+        .action-link { color: var(--primary); text-decoration: none; font-weight: 500; margin-right: 12px; cursor: pointer; white-space: nowrap; }
+        .action-delete { color: var(--danger); }
+        .page-section { display: none; }
+        .page-section.active-section { display: block; }
+        /* Order Tickets */
+        .order-ticket { border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .order-ticket:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.05); }
+        .ticket-header { padding: 12px 16px; border-bottom: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center; background: #f8fafc; }
+        .ticket-body { padding: 16px; }
+        .ticket-item { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px; color: var(--text-main); }
+        .ticket-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #f8fafc; }
+        
+        /* Switch */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity:0; width:0; height:0; }
+        .slider-round { position: absolute; cursor: pointer; top:0; left:0; right:0; bottom:0; background-color: #cbd5e1; transition: .3s; border-radius: 34px; }
+        .slider-round:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input:checked + .slider-round { background-color: var(--success); }
+        input:checked + .slider-round:before { transform: translateX(20px); }
+        /* Chart containers */
+        .chart-container { position: relative; height: 240px; width: 100%; }
+        /* Mobile offcanvas */
+        .offcanvas.offcanvas-start { background-color: var(--sidebar-bg); color: white; width: 260px; }
+        .offcanvas .nav-item-custom { color: #94a3b8; }
+        @media (max-width: 768px) {
+            .page-header { flex-direction: column; align-items: flex-start !important; gap: 1rem; }
+            .page-header .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileMenu">
+    <div class="offcanvas-header" style="border-bottom:1px solid #1e293b;">
+        <div class="d-flex align-items-center gap-2"><div class="logo-icon">M</div><span style="font-weight:700;">MenuPro</span></div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+        <ul class="nav-menu-custom" id="mobileNav">
+            <li class="nav-item-custom active" data-section="dashboard"><i class="bi bi-bar-chart-line"></i> Dashboard</li>
+            <li class="nav-item-custom" data-section="orders"><i class="bi bi-receipt"></i> Live Orders <span class="badge bg-danger ms-auto">3</span></li>
+            <li class="nav-item-custom" data-section="livemenu"><i class="bi bi-menu-button-wide"></i> Live Menu</li>
+            <li class="nav-item-custom" data-section="qr"><i class="bi bi-qr-code-scan"></i> QR & Tables</li>
+            <li class="nav-item-custom" data-section="promotions"><i class="bi bi-megaphone"></i> Promotions</li>
+            <li class="nav-item-custom" data-section="analytics"><i class="bi bi-graph-up"></i> Analytics</li>
+            <li class="nav-item-custom" data-section="settings"><i class="bi bi-gear"></i> Settings</li>
+        </ul>
+    </div>
+</div>
+
+<aside class="sidebar-custom d-none d-md-flex">
+    <div class="logo-area"><div class="logo-icon">M</div>MenuPro</div>
+    <ul class="nav-menu-custom" id="desktopNav">
+        <li class="nav-item-custom active" data-section="dashboard"><i class="bi bi-bar-chart-line"></i> Dashboard</li>
+        <li class="nav-item-custom" data-section="orders"><i class="bi bi-receipt"></i> Live Orders <span class="badge bg-danger ms-auto">3</span></li>
+        <li class="nav-item-custom" data-section="livemenu"><i class="bi bi-menu-button-wide"></i> Live Menu</li>
+        <li class="nav-item-custom" data-section="qr"><i class="bi bi-qr-code-scan"></i> QR & Tables</li>
+        <li class="nav-item-custom" data-section="promotions"><i class="bi bi-megaphone"></i> Promotions</li>
+        <li class="nav-item-custom" data-section="analytics"><i class="bi bi-graph-up"></i> Analytics</li>
+        <li class="nav-item-custom" data-section="settings"><i class="bi bi-gear"></i> Settings</li>
+    </ul>
+</aside>
+
+<div class="main-wrapper d-flex flex-column">
+    <header class="topbar-custom">
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn d-md-none p-0 border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu"><i class="bi bi-list fs-2"></i></button>
+            <div class="search-wrapper d-none d-sm-flex"><i class="bi bi-search"></i><input type="text" placeholder="Search menu, orders..."></div>
+        </div>
+        <div class="d-flex align-items-center gap-4">
+            <div class="position-relative"><i class="bi bi-bell fs-5" style="color:var(--text-muted);"></i><span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger p-1"></span></div>
+            <div class="d-flex align-items-center gap-2"><div class="avatar">C</div><span class="fw-medium d-none d-md-inline">Cafe Admin</span></div>
+        </div>
+    </header>
+
+    <main class="page-content p-3 p-md-4">
+
+        <section id="dashboard-section" class="page-section active-section">
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+                <div><h1 class="fs-2 fw-semibold">Dashboard</h1><p class="text-muted">Your cafe at a glance</p></div>
+                <button class="btn btn-primary"><i class="bi bi-download me-2"></i>Export</button>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-3 col-sm-6"><div class="card-custom"><div class="kpi-title">Today's Sales</div><div class="fs-3 fw-bold">₹14,250</div><span class="text-success small"><i class="bi bi-arrow-up-short"></i> 8.2%</span></div></div>
+                <div class="col-md-3 col-sm-6"><div class="card-custom"><div class="kpi-title">Active Orders</div><div class="fs-3 fw-bold">18</div><span class="text-warning small">4 in progress</span></div></div>
+                <div class="col-md-3 col-sm-6"><div class="card-custom"><div class="kpi-title">Menu Views</div><div class="fs-3 fw-bold">489</div><span class="text-success small">↑22%</span></div></div>
+                <div class="col-md-3 col-sm-6"><div class="card-custom"><div class="kpi-title">Menu Items</div><div class="fs-3 fw-bold" id="dashTotalItems">0</div><span class="text-danger small" id="dashOutItems">0 out</span></div></div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-7"><div class="card-custom"><h6 class="fw-semibold mb-3">Weekly Revenue</h6><div class="chart-container"><canvas id="revenueChart"></canvas></div></div></div>
+                <div class="col-lg-5"><div class="card-custom"><h6 class="fw-semibold mb-3">Top Categories</h6><div class="chart-container"><canvas id="categoryPieChart"></canvas></div></div></div>
+            </div>
+        </section>
+
+        <section id="orders-section" class="page-section">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h1 class="fs-2 fw-semibold">Live Orders</h1>
+                    <p class="text-muted mb-0">Manage incoming orders in real-time</p>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary btn-sm">All (3)</button>
+                    <button class="btn btn-outline-primary btn-sm bg-white">Dine-in (2)</button>
+                    <button class="btn btn-outline-primary btn-sm bg-white">Takeaway (1)</button>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <div class="order-ticket border-primary shadow-sm" style="border-width: 2px;">
+                        <div class="ticket-header">
+                            <div><span class="fw-bold">#1042</span> <span class="badge bg-danger ms-2">NEW</span></div>
+                            <div class="text-muted small"><i class="bi bi-clock"></i> Just now</div>
+                        </div>
+                        <div class="ticket-body">
+                            <div class="mb-3">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-shop"></i> Table 4</span>
+                            </div>
+                            <div class="ticket-item"><span>2x Classic Cold Coffee</span><span>₹300</span></div>
+                            <div class="ticket-item"><span>1x Bun Maska</span><span>₹60</span></div>
+                            <hr class="my-2">
+                            <div class="ticket-item fw-bold mt-2"><span>Total</span><span>₹360</span></div>
+                        </div>
+                        <div class="ticket-footer">
+                            <button class="btn btn-outline-danger btn-sm">Reject</button>
+                            <button class="btn btn-primary btn-sm">Accept Order</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="order-ticket">
+                        <div class="ticket-header">
+                            <div><span class="fw-bold">#1041</span> <span class="badge bg-warning text-dark ms-2">PREPARING</span></div>
+                            <div class="text-muted small"><i class="bi bi-clock"></i> 8 mins ago</div>
+                        </div>
+                        <div class="ticket-body">
+                            <div class="mb-3">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-shop"></i> Table 1</span>
+                            </div>
+                            <div class="ticket-item"><span>1x Paneer Tikka Sandwich</span><span>₹180</span></div>
+                            <div class="ticket-item text-muted small fst-italic">Note: Make it spicy</div>
+                            <hr class="my-2">
+                            <div class="ticket-item fw-bold mt-2"><span>Total</span><span>₹180</span></div>
+                        </div>
+                        <div class="ticket-footer justify-content-end">
+                            <button class="btn btn-success btn-sm w-100"><i class="bi bi-check-circle"></i> Mark Ready</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="order-ticket">
+                        <div class="ticket-header">
+                            <div><span class="fw-bold">#1040</span> <span class="badge bg-success ms-2">READY</span></div>
+                            <div class="text-muted small"><i class="bi bi-clock"></i> 14 mins ago</div>
+                        </div>
+                        <div class="ticket-body">
+                            <div class="mb-3">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-bag"></i> Takeaway</span>
+                                <span class="ms-2 small fw-medium">Arjun S.</span>
+                            </div>
+                            <div class="ticket-item"><span>2x Gulab Jamun</span><span>₹180</span></div>
+                            <div class="ticket-item"><span>1x Classic Cold Coffee</span><span>₹150</span></div>
+                            <hr class="my-2">
+                            <div class="ticket-item fw-bold mt-2"><span>Total <span class="badge bg-success bg-opacity-10 text-success border-0 ms-1">Paid</span></span><span>₹330</span></div>
+                        </div>
+                        <div class="ticket-footer">
+                            <button class="btn btn-outline-secondary btn-sm w-100">Order Completed</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="livemenu-section" class="page-section">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div><h1 class="fs-2 fw-semibold">Live Menu</h1><p class="text-muted">Edit, add, toggle availability – saved in browser</p></div>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#itemModal" onclick="openAddModal()"><i class="bi bi-plus-circle me-2"></i>New Item</button>
+            </div>
+            <div class="card-custom p-0 overflow-hidden border">
+                <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+                    <select class="form-select form-select-sm w-auto" id="categoryFilter">
+                        <option value="all">All Categories</option>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Quick Bites">Quick Bites</option>
+                        <option value="Mains">Mains</option>
+                        <option value="Desserts">Desserts</option>
+                    </select>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-4">Item</th><th>Category</th><th>Price</th><th>Available</th><th class="pe-4">Actions</th></tr></thead>
+                        <tbody id="menu-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="qr-section" class="page-section">
+            <div class="mb-4"><h1 class="fs-2 fw-semibold">QR & Table Management</h1><p class="text-muted">Generate and assign QR codes to tables</p></div>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card-custom text-center">
+                        <i class="bi bi-qr-code" style="font-size:4rem; color:var(--primary);"></i>
+                        <h5 class="mt-3">Main Hall QR</h5>
+                        <p class="text-muted small">Table 1-6</p>
+                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-printer"></i> Print</button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card-custom">
+                        <h6 class="fw-semibold">Table status</h6>
+                        <div class="d-flex justify-content-between mt-3"><span>Table 1 <span class="badge bg-success">Occupied</span></span><span>Table 2 <span class="badge bg-secondary">Free</span></span></div>
+                        <div class="d-flex justify-content-between mt-2"><span>Table 3 <span class="badge bg-success">Occupied</span></span><span>Table 4 <span class="badge bg-warning">Reserved</span></span></div>
+                        <hr>
+                        <button class="btn btn-primary w-100"><i class="bi bi-plus-circle"></i> Generate new QR</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="promotions-section" class="page-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div><h1 class="fs-2 fw-semibold">Promotions & Offers</h1><p class="text-muted">Create discounts and happy hours</p></div>
+                <button class="btn btn-primary"><i class="bi bi-tag"></i> New offer</button>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4"><div class="card-custom border-warning"><div class="d-flex justify-content-between"><span class="badge bg-warning text-dark">Happy hour</span><i class="bi bi-three-dots"></i></div><h5 class="mt-3">20% off beverages</h5><p class="text-muted small">4PM - 6PM daily</p><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">Active</label></div></div></div>
+                <div class="col-md-4"><div class="card-custom border-success"><span class="badge bg-success">Combo</span><h5 class="mt-3">Sandwich + Cold coffee ₹199</h5><p class="text-muted small">Save ₹51</p><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">Active</label></div></div></div>
+                <div class="col-md-4"><div class="card-custom"><span class="badge bg-info text-dark">New</span><h5 class="mt-3">First order 15% off</h5><p class="text-muted small">for new customers</p><div class="form-check form-switch"><input class="form-check-input" type="checkbox"><label class="form-check-label">Inactive</label></div></div></div>
+            </div>
+        </section>
+
+        <section id="analytics-section" class="page-section">
+            <div class="mb-4"><h1 class="fs-2 fw-semibold">Analytics</h1><p class="text-muted">Deep insights into your cafe performance</p></div>
+            <div class="row g-4">
+                <div class="col-md-4"><div class="card-custom bg-primary text-white"><div class="kpi-title text-white-50">Avg Order Value</div><div class="fs-2 fw-bold">₹560</div><span>↑8% vs last month</span></div></div>
+                <div class="col-md-8"><div class="card-custom"><h6 class="fw-semibold mb-3">Hourly traffic</h6><div class="chart-container"><canvas id="trafficChart"></canvas></div></div></div>
+            </div>
+            <div class="card-custom mt-4"><h6 class="fw-semibold mb-3">Top Items by Revenue</h6><table class="table"><thead><tr><th>Item</th><th>Units</th><th>Revenue</th></tr></thead><tbody id="topItemsTable"></tbody></table></div>
+        </section>
+
+        <section id="settings-section" class="page-section">
+            <div class="mb-4"><h1 class="fs-2 fw-semibold">Settings</h1><p class="text-muted">Cafe profile and preferences</p></div>
+            <div class="row g-4">
+                <div class="col-lg-8"><div class="card-custom"><h5 class="fw-semibold mb-4">Business Info</h5><form><div class="row g-3"><div class="col-md-6"><label class="form-label small">Cafe Name</label><input class="form-control" value="Demo Cafe"></div><div class="col-md-6"><label class="form-label small">Phone</label><input class="form-control" value="+91 98765 4321"></div><div class="col-12"><label class="form-label small">Address</label><input class="form-control" value="Shop 4, Main Street"></div></div><button class="btn btn-primary mt-4">Save</button></form></div></div>
+                <div class="col-lg-4"><div class="card-custom"><h5 class="fw-semibold mb-4">Preferences</h5><div class="d-flex justify-content-between mb-3"><span>Digital orders</span><label class="switch"><input type="checkbox" checked><span class="slider-round"></span></label></div><div class="d-flex justify-content-between"><span>Sound alerts</span><label class="switch"><input type="checkbox" checked><span class="slider-round"></span></label></div></div></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0"><h5 class="modal-title" id="modalTitle">Add item</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="itemForm">
+                    <input type="hidden" id="itemIndex">
+                    <div class="mb-3"><label class="form-label small fw-medium">Item Name</label><input type="text" class="form-control" id="itemName" required></div>
+                    <div class="mb-3"><label class="form-label small fw-medium">Description</label><input type="text" class="form-control" id="itemDesc"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6"><label class="form-label small fw-medium">Category</label><select class="form-select" id="itemCategory"><option>Beverages</option><option>Quick Bites</option><option>Mains</option><option>Desserts</option></select></div>
+                        <div class="col-md-6"><label class="form-label small fw-medium">Price (₹)</label><input type="number" class="form-control" id="itemPrice" value="100"></div>
+                    </div>
+                    <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" id="itemAvailable" checked><label class="form-check-label small fw-medium">Available</label></div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 pt-0"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="saveItemBtn">Save Item</button></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function() {
+        // ----- SESSION-STORAGE MENU -----
+        let menuItems = JSON.parse(sessionStorage.getItem('menuPro_items')) || [
+            { name: 'Classic Cold Coffee', desc: 'Thick blended coffee', category: 'Beverages', price: 150, img: '☕', available: true },
+            { name: 'Bun Maska', desc: 'Fresh bun with butter', category: 'Quick Bites', price: 60, img: '🍞', available: true },
+            { name: 'Paneer Tikka Sandwich', desc: 'Spicy paneer filling', category: 'Mains', price: 180, img: '🥪', available: false },
+            { name: 'Gulab Jamun', desc: '2 pcs with syrup', category: 'Desserts', price: 90, img: '🍩', available: true }
+        ];
+
+        function saveToSession() { sessionStorage.setItem('menuPro_items', JSON.stringify(menuItems)); }
+
+        // Render menu table (Live Menu)
+        function renderMenu() {
+            const filter = document.getElementById('categoryFilter').value;
+            const tbody = document.getElementById('menu-table-body');
+            if (!tbody) return;
+            let html = '';
+            menuItems.filter(i => filter === 'all' || i.category === filter).forEach((item, idx) => {
+                const actualIndex = menuItems.indexOf(item);
+                html += `<tr>
+                    <td class="ps-4"><div class="d-flex align-items-center gap-3"><div class="item-img">${item.img || '🍽️'}</div><div><div class="fw-semibold">${item.name}</div><div class="small text-muted">${item.desc}</div></div></div></td>
+                    <td><span class="badge-category">${item.category}</span></td>
+                    <td class="fw-semibold">₹${item.price}</td>
+                    <td><label class="switch"><input type="checkbox" class="avail-toggle" data-index="${actualIndex}" ${item.available ? 'checked' : ''}><span class="slider-round"></span></label></td>
+                    <td class="pe-4"><a class="action-link edit-btn" data-index="${actualIndex}" data-bs-toggle="modal" data-bs-target="#itemModal">Edit</a></td>
+                </tr>`;
+            });
+            tbody.innerHTML = html || '<tr><td colspan="5" class="text-center py-4">No items</td></tr>';
+            // update dashboard totals
+            document.getElementById('dashTotalItems').innerText = menuItems.length;
+            const out = menuItems.filter(i => !i.available).length;
+            document.getElementById('dashOutItems').innerText = out + ' out';
+            // top items table in analytics (dummy)
+            const topTbody = document.getElementById('topItemsTable');
+            if (topTbody) {
+                let sorted = [...menuItems].sort((a,b) => b.price - a.price).slice(0,3);
+                topTbody.innerHTML = sorted.map(i => `<tr><td>${i.name}</td><td>${Math.floor(Math.random()*50+20)} units</td><td class="text-success fw-medium">₹${i.price * 25}</td></tr>`).join('');
+            }
+        }
+
+        // availability toggle listener
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('avail-toggle')) {
+                let idx = e.target.dataset.index;
+                menuItems[idx].available = e.target.checked;
+                saveToSession();
+                renderMenu();
+            }
+        });
+
+        // edit button listener
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-btn')) {
+                let idx = e.target.dataset.index;
+                let item = menuItems[idx];
+                document.getElementById('modalTitle').innerText = 'Edit Item';
+                document.getElementById('itemIndex').value = idx;
+                document.getElementById('itemName').value = item.name;
+                document.getElementById('itemDesc').value = item.desc;
+                document.getElementById('itemCategory').value = item.category;
+                document.getElementById('itemPrice').value = item.price;
+                document.getElementById('itemAvailable').checked = item.available;
+            }
+        });
+
+        window.openAddModal = function() {
+            document.getElementById('modalTitle').innerText = 'Add New Item';
+            document.getElementById('itemIndex').value = '';
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemAvailable').checked = true;
+        };
+
+        document.getElementById('saveItemBtn').addEventListener('click', function() {
+            let idx = document.getElementById('itemIndex').value;
+            let newItem = {
+                name: document.getElementById('itemName').value.trim(),
+                desc: document.getElementById('itemDesc').value.trim(),
+                category: document.getElementById('itemCategory').value,
+                price: parseFloat(document.getElementById('itemPrice').value) || 0,
+                img: '🍽️', // static for demo
+                available: document.getElementById('itemAvailable').checked
+            };
+            if (!newItem.name) return alert('Name required');
+            if (idx === '') menuItems.push(newItem);
+            else menuItems[parseInt(idx)] = newItem;
+            saveToSession();
+            renderMenu();
+            bootstrap.Modal.getInstance(document.getElementById('itemModal')).hide();
+        });
+
+        document.getElementById('categoryFilter').addEventListener('change', renderMenu);
+
+        // ----- NAVIGATION -----
+        document.querySelectorAll('.nav-item-custom').forEach(el => {
+            el.addEventListener('click', function() {
+                const section = this.getAttribute('data-section');
+                document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active-section'));
+                document.getElementById(section + '-section').classList.add('active-section');
+                document.querySelectorAll('.nav-item-custom').forEach(n => n.classList.remove('active'));
+                document.querySelectorAll(`.nav-item-custom[data-section="${section}"]`).forEach(n => n.classList.add('active'));
+                bootstrap.Offcanvas.getInstance(document.getElementById('mobileMenu'))?.hide();
+            });
+        });
+
+        // ----- CHART INIT -----
+        new Chart(document.getElementById('revenueChart'), { type:'line', data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{ data:[8200,9400,8900,11200,12450,15600,14200], borderColor:'#0ea5e9', backgroundColor:'rgba(14,165,233,0.1)', tension:0.4, fill:true }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} } });
+        new Chart(document.getElementById('categoryPieChart'), { type:'doughnut', data:{ labels:['Beverages','Quick Bites','Mains','Desserts'], datasets:[{ data:[45,25,20,10], backgroundColor:['#0ea5e9','#8b5cf6','#10b981','#f59e0b'] }] }, options:{ responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{legend:{position:'bottom'}} } });
+        new Chart(document.getElementById('trafficChart'), { type:'bar', data:{ labels:['8am','10am','12pm','2pm','4pm','6pm','8pm'], datasets:[{ data:[12,25,42,38,20,45,55], backgroundColor:'#0ea5e9' }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} } });
+
+        renderMenu(); // initial render
+        saveToSession(); // ensure session storage is set
+    })();
+</script>
+</body>
+</html>
